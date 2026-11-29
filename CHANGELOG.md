@@ -5,6 +5,20 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-29
+
+### Security
+- Moved to zod 4 to clear GHSA-mrhx-c7xc-m3w5. Record schemas now name their
+  string keys (`z.record(z.string(), ...)`).
+
+### Changed
+- The Claude plugin pins its launcher to this version and reads the API key
+  from `user_config`, so the key no longer has to sit in the environment.
+- GitHub Actions are pinned to commit SHAs.
+- Dependency updates: `@modelcontextprotocol/sdk` 1.32.2, express 5.3.0,
+  express-rate-limit 8.7.5, hono 4.13.18, `@hono/node-server` 2.1.6,
+  livetennisapi 1.10.3, tsup 9 (build only).
+
 ### Fixed
 - The HTTP transport parses `Authorization: Bearer …` with a single forward
   scan instead of the regex `/^Bearer\s+(.+)$/i`, which ran in quadratic time
