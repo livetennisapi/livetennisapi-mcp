@@ -8,9 +8,10 @@ to complete a working setup.
 
 `livetennisapi-mcp` gives an MCP client live tennis scores, players, fixtures
 and results for ATP, WTA, Challenger, ITF and juniors — backed by the
-[Live Tennis API](https://livetennisapi.com). Match events, odds, rankings,
-match statistics, charting and model win-probability tools are included and
-require paid plans; everything else works on the free tier.
+[Live Tennis API](https://livetennisapi.com). Live scores, player lookup,
+fixtures and tournament lookup are available on the free tier. Completed
+results, archive tools and head-to-head records require BASIC or a History
+plan. See the table below for each tool's plan.
 
 ## Prerequisites
 
