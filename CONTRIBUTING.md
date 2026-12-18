@@ -16,6 +16,14 @@ The server speaks MCP over stdio, so it is easiest to drive with a real client:
 claude mcp add livetennis-dev -e LIVETENNISAPI_KEY=twjp_… -- node ./dist/index.js
 ```
 
+To smoke-test the built stdio server without an API key or a GUI client, run:
+
+```bash
+node test/protocol.mjs
+```
+
+It checks initialization, tool discovery, and the missing-key response.
+
 Or exercise the protocol directly:
 
 ```bash
