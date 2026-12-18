@@ -21,11 +21,16 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-# __MCP_HTTP_BIN__ is substituted at install time by deploy/install-http.sh with
-# the path npm actually resolved to. npm's global prefix varies by how node was
-# installed (/usr vs /usr/local vs a version manager), and a wrong path here
-# fails at start with an opaque 203/EXEC.
-ExecStart=__MCP_HTTP_BIN__
+# deploy/install-http.sh substitutes both placeholders at install time.
+# __APP_DIR__ is /opt/livetennisapi-mcp/<version>: the published package,
+# unpacked and installed with `npm ci` from its lockfile, owned by root.
+# __NODE_BIN__ is the absolute path of node, so nothing depends on PATH.
+ExecStart=__NODE_BIN__ __APP_DIR__/dist/http.js
+WorkingDirectory=__APP_DIR__
+
+# Express and its middleware skip development-only behaviour, such as stack
+# traces on their fallback error page.
+Environment=NODE_ENV=production
 
 # Bind to loopback only. The tunnel is the sole ingress path; binding 0.0.0.0
 # would expose the endpoint directly on the public IP, bypassing Cloudflare's
@@ -41,13 +46,14 @@ Environment=MCP_RATE_LIMIT_KEYED=300
 
 # DEFENCE IN DEPTH, and the most important line in this file.
 #
-# This server is multi-tenant: it serves each caller on the key THEY present.
-# src/http.ts deliberately has no fallback to the environment, because falling
-# back would serve every anonymous caller on the operator's key — silently
-# giving away paid data at our tier, forever, with nothing in the logs to show
-# it. Clearing the variable here means that even if such a fallback were ever
-# reintroduced in the code, there would be nothing for it to find.
-Environment=LIVETENNISAPI_KEY=
+# This server is multi-tenant: it serves each caller on the key THEY present,
+# and needs no key of its own. src/http.ts deliberately has no fallback to the
+# environment, because falling back would serve every anonymous caller on the
+# operator's key. Removing the variable here means that even if such a
+# fallback were ever reintroduced in the code, there would be nothing for it to
+# find. UnsetEnvironment= is applied last, so it also wins over a drop-in or
+# EnvironmentFile= that sets the variable. Never give this unit an API key.
+UnsetEnvironment=LIVETENNISAPI_KEY
 
 # Stateless: no database, no files, no credentials, nothing to persist. So it
 # gets an ephemeral user with no home and no shell, created at start and
@@ -74,6 +80,11 @@ PrivateTmp=true
 PrivateDevices=true
 ProtectSystem=strict
 ProtectHome=true
+# The service reads only its own install directory. Other services'
+# configuration and state on the host are hidden from it entirely. The "-"
+# prefix skips a path that does not exist, so the unit also starts on a host
+# without them.
+InaccessiblePaths=-/etc/cloudflared -/etc/tennis -/etc/ltops -/etc/growth -/var/lib/ltops -/home
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectKernelLogs=true
@@ -85,6 +96,10 @@ RestrictSUIDSGID=true
 RestrictRealtime=true
 RestrictNamespaces=true
 LockPersonality=true
+# Runs as an unprivileged dynamic user and binds a port above 1024, so it
+# needs no capabilities at all.
+CapabilityBoundingSet=
+AmbientCapabilities=
 # Left OFF deliberately: V8 JIT-compiles to writable-then-executable pages, so
 # enabling this does not harden node, it stops it booting.
 MemoryDenyWriteExecute=false
@@ -94,8 +109,8 @@ SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources @obsolete
 
 # A request builds a whole MCP server object, so a flood costs memory. The
-# rate limiter is the first line of defence; this is the backstop that keeps a
-# runaway from taking the trading app down with it — the two share this host.
+# rate limiter is the first line of defence. This is the backstop that keeps a
+# runaway from starving other services on the same host.
 MemoryHigh=192M
 MemoryMax=256M
 TasksMax=128

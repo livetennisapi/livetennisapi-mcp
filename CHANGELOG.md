@@ -5,6 +5,40 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-18
+
+### Security
+- The HTTP transport returns JSON-RPC errors without stack traces. A body
+  that is not valid JSON gets
+  `{"jsonrpc":"2.0","error":{"code":-32700,"message":"Parse error"},"id":null}`
+  with status 400. Other body errors, such as a body over 1 MB or an
+  unsupported charset, keep their 4xx status with a JSON-RPC body. Anything
+  else is a 500 with a fixed message. `X-Powered-By` is off.
+  `test/http-errors.mjs` covers this and runs in `npm test` and CI, and five
+  new cases in `test/mutate.py` check that it fails when the handler breaks.
+- The publish workflow installs with `npm ci --ignore-scripts` and pins npm to
+  12.2.3. It downloads `mcp-publisher` 1.8.21 by exact version and checks its
+  SHA-256 before running it. CI installs the same way, and both workflows
+  check out without persisting the token.
+
+### Changed
+- The HTTP transport parses the request body on `/mcp` only, after the rate
+  limiter and the CORS headers. A body that fails to parse counts against the
+  caller's limit, and a browser client can read the error.
+- `deploy/install-http.sh` installs a pinned release with its lockfile. Run it
+  from a checkout of the release tag. It fetches that version with `npm pack`,
+  checks the tarball against the registry's integrity hash and runs
+  `npm ci --omit=dev --ignore-scripts` in `/opt/livetennisapi-mcp/<version>`,
+  owned by root. It used to run `npm install -g` with no lockfile.
+- The systemd unit runs node from that directory with `NODE_ENV=production`.
+  It hides other services' directories with `InaccessiblePaths=`, drops all
+  capabilities, and removes `LIVETENNISAPI_KEY` with `UnsetEnvironment=`
+  instead of setting it empty. The server needs no key of its own.
+
+### Removed
+- `deploy/TUNNEL.md`. Notes about our own hosting moved out of the repo. The
+  README says how to self-host with `deploy/install-http.sh`.
+
 ## [1.7.0] - 2026-11-29
 
 ### Security
