@@ -1,9 +1,10 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  // auth.ts is an entry of its own so test/auth.mjs can import the parser
-  // directly; http.js still inlines or chunk-imports it as tsup sees fit.
-  entry: ['src/index.ts', 'src/http.ts', 'src/auth.ts'],
+  // auth.ts and http-errors.ts are entries of their own so test/auth.mjs and
+  // test/http-errors.mjs can import them directly; http.js still inlines or
+  // chunk-imports them as tsup sees fit.
+  entry: ['src/index.ts', 'src/http.ts', 'src/auth.ts', 'src/http-errors.ts'],
   format: ['esm'],
   target: 'es2022',
   clean: true,

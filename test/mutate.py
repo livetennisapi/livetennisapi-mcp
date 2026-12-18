@@ -12,8 +12,11 @@ import subprocess
 import sys
 import pathlib
 
-SOURCES = [pathlib.Path('src/http.ts'), pathlib.Path('src/server.ts'), pathlib.Path('src/auth.ts')]
+SOURCES = [pathlib.Path('src/http.ts'), pathlib.Path('src/server.ts'), pathlib.Path('src/auth.ts'),
+           pathlib.Path('src/http-errors.ts')]
 BACKUP_DIR = pathlib.Path('.mutation-pristine')   # scratch copies, git-ignored
+SUITES = ('test/auth.mjs', 'test/http-isolation.mjs', 'test/http-ratelimit.mjs', 'test/http-errors.mjs',
+          'test/tools-output.mjs')
 
 # (label, file, find, replace, which test must catch it)
 MUTATIONS = [
@@ -38,8 +41,8 @@ MUTATIONS = [
 
     ("M4  limiter removed from the route entirely",
      'src/http.ts',
-     "app.post('/mcp', limiter, async",
-     "app.post('/mcp', async",
+     "app.post('/mcp', limiter, jsonBody, async",
+     "app.post('/mcp', jsonBody, async",
      'test/http-ratelimit.mjs'),
 
     ("M5  /health placed behind the limiter (monitoring blinded under load)",
@@ -111,6 +114,36 @@ MUTATIONS = [
      "  const m = /^Bearer\\s+(.+)$/i.exec(auth);\n"
      "  return m ? m[1].trim() : null;\n",
      'test/auth.mjs'),
+
+    ("M15 JSON-RPC error handler not mounted (Express HTML error page)",
+     'src/http.ts',
+     "app.use(jsonRpcErrorHandler);",
+     "",
+     'test/http-errors.mjs'),
+
+    ("M16 X-Powered-By header left on",
+     'src/http.ts',
+     "app.disable('x-powered-by');",
+     "",
+     'test/http-errors.mjs'),
+
+    ("M17 internal error sends the error's own text and stack",
+     'src/http-errors.ts',
+     "  res.status(500).json(INTERNAL_ERROR);",
+     "  res.status(500).json({ jsonrpc: '2.0', error: { code: -32603, message: String((err as Error)?.stack ?? err) }, id: null });",
+     'test/http-errors.mjs'),
+
+    ("M18 body parsed before the rate limiter",
+     'src/http.ts',
+     "app.post('/mcp', limiter, jsonBody, async",
+     "app.post('/mcp', jsonBody, limiter, async",
+     'test/http-errors.mjs'),
+
+    ("M19 malformed JSON answered as an internal error",
+     'src/http-errors.ts',
+     "    res.status(400).json(PARSE_ERROR);",
+     "    res.status(500).json(INTERNAL_ERROR);",
+     'test/http-errors.mjs'),
 ]
 
 
@@ -147,7 +180,7 @@ def main():
     for src in SOURCES:
         shutil.copy(src, BACKUP_DIR / src.name)
     print('=== baseline: both suites must pass on the clean build ===')
-    for t in ('test/auth.mjs', 'test/http-isolation.mjs', 'test/http-ratelimit.mjs', 'test/tools-output.mjs'):
+    for t in SUITES:
         code, last = run_suite(t)
         print(f'  {"PASS" if code == 0 else "FAIL"}  {t}: {last}')
         if code != 0:
@@ -175,7 +208,7 @@ def main():
     sh("npm run build", timeout=180)
     print('\n=== restored; reverifying clean build ===')
     ok = True
-    for t in ('test/auth.mjs', 'test/http-isolation.mjs', 'test/http-ratelimit.mjs', 'test/tools-output.mjs'):
+    for t in SUITES:
         code, last = run_suite(t)
         print(f'  {"PASS" if code == 0 else "FAIL"}  {t}: {last}')
         ok &= code == 0

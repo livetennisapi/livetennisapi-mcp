@@ -21,11 +21,15 @@ jobs:
         node: ['20', '22']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
 
-      - run: npm install
+      # The same install as the publish job, so every PR proves the build
+      # works without dependency install scripts.
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run build
 
@@ -80,6 +84,11 @@ jobs:
       - name: Rate limiting is armed and per-caller
         run: node test/http-ratelimit.mjs
 
+      # Express's fallback error page is HTML and, outside production mode,
+      # prints the stack. Every error here must come back as JSON-RPC instead.
+      - name: HTTP errors answer in JSON-RPC
+        run: node test/http-errors.mjs
+
       # Every tool declares an outputSchema, and the SDK THROWS on any non-error
       # result that omits structuredContent. A tier wall, a missing key and an
       # empty result are all deliberately non-error here, so that combination can
@@ -101,8 +110,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - run: npm install
+      # The same install as the publish job, so every PR proves the build
+      # works without dependency install scripts.
+      - run: npm ci --ignore-scripts
       - run: npm run test:mutation

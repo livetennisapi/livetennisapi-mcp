@@ -160,7 +160,10 @@ limit per caller — 60 req/min anonymous, 300 keyed. That limit only protects
 this host process. It is **not** your API quota, which the API enforces per
 key and tier (see the quota table above).
 
-Self-hosting it: `deploy/install-http.sh` and `deploy/TUNNEL.md`.
+Self-hosting it: run `deploy/install-http.sh` as root from a checkout of a
+release tag. It installs that release with its lockfile and runs it as a
+sandboxed systemd service on 127.0.0.1:8081. Put a reverse proxy or tunnel in
+front of it.
 
 ## Use with Claude
 

@@ -30,12 +30,17 @@ jobs:
       url: https://www.npmjs.com/package/livetennisapi-mcp
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
 
-      - run: npm install
+      # Exactly the locked tree, and no dependency's install scripts run in a
+      # job that can mint an OIDC token. The build needs none: esbuild finds
+      # its platform binary through its optional dependency.
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run build
       - run: node test/protocol.mjs
@@ -51,8 +56,9 @@ jobs:
           fi
           echo "tag and version agree: $PKG"
 
-      # npm >= 11.5.1 is required for OIDC trusted publishing.
-      - run: npm install -g npm@latest
+      # npm >= 11.5.1 is required for OIDC trusted publishing. Pinned to an
+      # exact release so a new npm cannot change a publish without a commit.
+      - run: npm install -g --ignore-scripts npm@12.2.3
 
       # Skip if this version is already on npm, so a failure in a LATER step
       # (the registry publish) can be retried by re-running the workflow rather
@@ -70,9 +76,20 @@ jobs:
       # discover it. Authenticated with the same GitHub OIDC token — no
       # credential is stored. Ownership is proven by the `mcpName` field in the
       # published package.json matching the `name` in server.json.
+      #
+      # The publisher is a pinned release, checked against its SHA-256 before
+      # it runs. The hash is the one in that release's checksums file
+      # (registry_<version>_checksums.txt). To move to a newer release, change
+      # both lines together.
       - name: Publish to the MCP Registry
+        env:
+          MCP_PUBLISHER_VERSION: '1.8.21'
+          MCP_PUBLISHER_SHA256: 'ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59'
         run: |
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/').tar.gz" \
-            | tar xz mcp-publisher
+          [ "$(uname -s)-$(uname -m)" = "Linux-x86_64" ] || { echo "::error::the pinned hash is for linux_amd64"; exit 1; }
+          curl -fsSL -o mcp-publisher.tar.gz \
+            "https://github.com/modelcontextprotocol/registry/releases/download/v${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${MCP_PUBLISHER_SHA256}  mcp-publisher.tar.gz" | sha256sum --check --strict -
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish

@@ -35,6 +35,7 @@ import express, { type Request, type Response } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 import { bearerToken } from './auth.js';
+import { jsonRpcErrorHandler } from './http-errors.js';
 import { VERSION, createServer } from './server.js';
 
 const PORT = Number(process.env.PORT ?? 8081);
@@ -77,6 +78,10 @@ function callerKey(req: Request): string {
 
 const app = express();
 
+// Express names itself in an X-Powered-By header on every response. No client
+// needs it.
+app.disable('x-powered-by');
+
 // This process listens on loopback only and is reached through a Cloudflare
 // tunnel, so the ONLY peer is cloudflared on 127.0.0.1. Trusting just the
 // loopback hop lets `req.ip` resolve to the real client via X-Forwarded-For,
@@ -84,7 +89,9 @@ const app = express();
 // widen this to `true` — that would let anyone set their own rate-limit key.
 app.set('trust proxy', 'loopback');
 
-app.use(express.json({ limit: '1mb' }));
+// Parsed on the /mcp route only, after the rate limiter, so a body that fails
+// to parse still counts against the caller's budget.
+const jsonBody = express.json({ limit: '1mb' });
 
 /**
  * Bucket a caller for rate limiting.
@@ -171,7 +178,7 @@ if (MAINTAINER_EMAIL) {
   });
 }
 
-app.post('/mcp', limiter, async (req: Request, res: Response) => {
+app.post('/mcp', limiter, jsonBody, async (req: Request, res: Response) => {
   const id = randomUUID().slice(0, 8);
   // One server + one transport per request, bound to this caller's key alone.
   const server = createServer(callerKey(req), BASE_URL);
@@ -209,6 +216,9 @@ const notAllowed = (_req: Request, res: Response) =>
   });
 app.get('/mcp', notAllowed);
 app.delete('/mcp', notAllowed);
+
+// Last, so it receives every error the routes and the body parser raise.
+app.use(jsonRpcErrorHandler);
 
 const httpServer = app.listen(PORT, HOST, () => {
   console.error(`livetennisapi-mcp ${VERSION} (streamable-http) listening on ${HOST}:${PORT}`);
