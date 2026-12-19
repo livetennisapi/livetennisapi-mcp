@@ -1,0 +1,38 @@
+{
+  "name": "livetennisapi",
+  "displayName": "Live Tennis API",
+  "version": "2.0.0",
+  "description": "Live tennis scores, fixtures, players, rankings, head-to-head, match-winner prices and the 1968 to 2022 results archive for ATP, WTA, Challenger, ITF and juniors. 25 read-only tools on the hosted Live Tennis API server. The plugin installs nothing on your computer.",
+  "author": {
+    "name": "Live Tennis API",
+    "email": "hello@livetennisapi.com",
+    "url": "https://livetennisapi.com"
+  },
+  "homepage": "https://livetennisapi.com",
+  "repository": "https://github.com/livetennisapi/livetennisapi-mcp/tree/claude-directory",
+  "license": "MIT",
+  "keywords": [
+    "tennis",
+    "live-scores",
+    "atp",
+    "wta",
+    "itf",
+    "sports-data",
+    "polymarket",
+    "kalshi"
+  ],
+  "icon": "./assets/icon-512.png",
+  "documentationUrl": "https://livetennisapi.com/tools/mcp-config",
+  "supportUrl": "https://github.com/livetennisapi/livetennisapi-mcp/issues",
+  "privacyPolicyUrl": "https://livetennisapi.com/privacy",
+  "termsOfServiceUrl": "https://livetennisapi.com/terms",
+  "userConfig": {
+    "LIVETENNISAPI_KEY": {
+      "type": "string",
+      "title": "Live Tennis API key",
+      "description": "Paste your twjp_ key. Get one free, no card, at https://livetennisapi.com/subscribe/free. You can leave it empty: the tools still list, and each call tells you how to add a key.",
+      "sensitive": true,
+      "required": false
+    }
+  }
+}

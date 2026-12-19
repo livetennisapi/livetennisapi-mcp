@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "livetennis": {
+      "type": "http",
+      "url": "https://mcp.livetennisapi.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${user_config.LIVETENNISAPI_KEY}"
+      }
+    }
+  }
+}
