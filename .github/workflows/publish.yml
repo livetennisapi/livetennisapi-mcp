@@ -91,5 +91,16 @@ jobs:
             "https://github.com/modelcontextprotocol/registry/releases/download/v${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
           echo "${MCP_PUBLISHER_SHA256}  mcp-publisher.tar.gz" | sha256sum --check --strict -
           tar -xzf mcp-publisher.tar.gz mcp-publisher
+          # npm accepts a publish and lists the version a few minutes later. The
+          # registry checks that the version is on npm, so registering at once
+          # fails with package_version_not_found (v1.7.2 on 20 Dec 2026). Wait for
+          # npm to list it, up to 15 minutes, before registering.
+          PKG=$(node -p "require('./package.json').version")
+          for i in $(seq 1 90); do
+            [ "$(npm view "livetennisapi-mcp@$PKG" version 2>/dev/null)" = "$PKG" ] && break
+            [ "$i" = 90 ] && { echo "::error::npm still does not list livetennisapi-mcp@$PKG after 15 minutes"; exit 1; }
+            echo "waiting for npm to list livetennisapi-mcp@$PKG ($i)"
+            sleep 10
+          done
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish

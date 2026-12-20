@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The publish workflow waits until npm lists the new version before it
+  registers it with the MCP Registry. npm lists a publish a few minutes after
+  it accepts it, and the registry refuses a version it cannot find there.
+
 ## [1.7.2] - 2026-12-20
 
 ### Security
