@@ -58,8 +58,13 @@ server passes the call to the Live Tennis API at `api.livetennisapi.com` with th
 and sends back the answer.
 
 The hosted server keeps no key of its own and has no fallback key. It doesn't write keys
-to its logs, and it collects no usage telemetry. The API counts your calls against your plan's quota. Our
-[privacy policy](https://livetennisapi.com/privacy) covers what the API stores.
+to its logs, and it collects no usage telemetry. The API keeps usage records while your
+account exists, as the [privacy policy](https://livetennisapi.com/privacy) says.
+
+The `polymarket-tennis` skill helps you write code that runs on your own computer. When
+you run that code, or ask Claude to run it, it reads public market data without a key
+from Polymarket (`gamma-api.polymarket.com`) and Kalshi (`api.elections.kalshi.com`). It
+reads live scores from `api.livetennisapi.com` with your Live Tennis API key.
 
 ## Source and support
 
