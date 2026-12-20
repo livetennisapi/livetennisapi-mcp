@@ -49,8 +49,8 @@ Pass `client=httpx.Client(transport=httpx.MockTransport(handler))` for offline t
 LiveTennisClient(api_key=None, base_url=LIVETENNIS_BASE_URL, client=None, timeout=15.0)
 ```
 
-Key resolution: `api_key` argument, else `os.environ["LIVETENNIS_API_KEY"]`; a
-request without a key raises `MissingAPIKeyError`. Context manager; `close()`.
+Key resolution: the `api_key` argument, else the `LIVETENNIS_API_KEY` environment
+variable. A request without a key raises `MissingAPIKeyError`. Context manager; `close()`.
 
 | Method | Returns | Free tier |
 |---|---|---|

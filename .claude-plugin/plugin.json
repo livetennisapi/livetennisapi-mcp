@@ -21,7 +21,7 @@
     "polymarket",
     "kalshi"
   ],
-  "icon": "./assets/icon-512.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://livetennisapi.com/tools/mcp-config",
   "supportUrl": "https://github.com/livetennisapi/livetennisapi-mcp/issues",
   "privacyPolicyUrl": "https://livetennisapi.com/privacy",
