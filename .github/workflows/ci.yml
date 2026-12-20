@@ -89,6 +89,12 @@ jobs:
       - name: HTTP errors answer in JSON-RPC
         run: node test/http-errors.mjs
 
+      # The server answers JSON to programs. A browser that lands on a response
+      # must be told to load nothing, to refuse framing and to send no referrer,
+      # on every status the server can give.
+      - name: Every response carries the browser-safety headers
+        run: node test/http-headers.mjs
+
       # Every tool declares an outputSchema, and the SDK THROWS on any non-error
       # result that omits structuredContent. A tier wall, a missing key and an
       # empty result are all deliberately non-error here, so that combination can

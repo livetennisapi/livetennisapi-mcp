@@ -5,6 +5,19 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-20
+
+### Security
+- Every response of the HTTP transport carries
+  `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`,
+  `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`. The server
+  answers JSON to programs, so a browser that lands on a response loads
+  nothing, cannot frame it and sends no referrer. A security review found the
+  three headers missing. `test/http-headers.mjs` checks them on the 200, 204,
+  400, 404, 405 and 429 responses, and runs in `npm test` and CI.
+- An unknown path answers 404 with a JSON-RPC body. It used to return Express's
+  HTML page, which also replaced the Content-Security-Policy with a weaker one.
+
 ## [1.7.1] - 2026-12-18
 
 ### Security

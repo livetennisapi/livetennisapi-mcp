@@ -4,7 +4,7 @@
 			"command": "npx",
 			"args": [
 				"-y",
-				"livetennisapi-mcp@1.7.1"
+				"livetennisapi-mcp@1.7.2"
 			],
 			"env": {
 				"LIVETENNISAPI_KEY": "${user_config.LIVETENNISAPI_KEY}"

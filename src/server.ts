@@ -47,7 +47,7 @@ import {
 } from 'livetennisapi';
 import { z } from 'zod';
 
-export const VERSION = '1.7.1';
+export const VERSION = '1.7.2';
 
 type ToolResult = {
   content: { type: 'text'; text: string }[];

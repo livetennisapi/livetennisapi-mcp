@@ -82,6 +82,17 @@ const app = express();
 // needs it.
 app.disable('x-powered-by');
 
+// Every response from this server is JSON for a program, never a page. If a
+// browser ends up on one anyway, these three headers tell it to load nothing,
+// to refuse being framed and to send no referrer onward. First in the chain,
+// so the 429, the preflight 204 and the error bodies carry them too.
+app.use((_req, res, next) => {
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
+
 // This process listens on loopback only and is reached through a Cloudflare
 // tunnel, so the ONLY peer is cloudflared on 127.0.0.1. Trusting just the
 // loopback hop lets `req.ip` resolve to the real client via X-Forwarded-For,
@@ -216,6 +227,18 @@ const notAllowed = (_req: Request, res: Response) =>
   });
 app.get('/mcp', notAllowed);
 app.delete('/mcp', notAllowed);
+
+// Any other path. Express's own 404 is an HTML page, and it replaces the
+// Content-Security-Policy set above with its own, which has no
+// frame-ancestors. A JSON body keeps the answer in one format and the headers
+// as set.
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({
+    jsonrpc: '2.0',
+    error: { code: -32601, message: 'Not found. The MCP endpoint is POST /mcp.' },
+    id: null,
+  });
+});
 
 // Last, so it receives every error the routes and the body parser raise.
 app.use(jsonRpcErrorHandler);
