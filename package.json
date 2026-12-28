@@ -1,7 +1,7 @@
 {
   "name": "livetennisapi-mcp",
   "mcpName": "io.github.livetennisapi/livetennisapi-mcp",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "MCP server for the Live Tennis API — give Claude, Cursor and other LLM agents real-time tennis scores, players and fixtures for ATP, WTA, Challenger, ITF and juniors. Odds, rankings, match statistics, charting and model win-probability tools require the PRO and ULTRA plans.",
   "keywords": [
     "mcp",
@@ -42,7 +42,8 @@
     "dist",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "tools.manifest.json"
   ],
   "engines": {
     "node": ">=20"
@@ -54,7 +55,8 @@
     "build:mcpb": "tsup --config tsup.mcpb.config.ts",
     "pack:mcpb": "npm run build:mcpb && mcpb pack . livetennisapi-mcp.mcpb",
     "start:http": "node dist/http.js",
-    "test": "node test/auth.mjs && node test/protocol.mjs && node test/ai-parity.mjs && node test/http-isolation.mjs && node test/http-ratelimit.mjs && node test/http-errors.mjs && node test/http-headers.mjs && node test/tools-output.mjs",
+    "manifest": "npm run build && node scripts/emit-tools-manifest.mjs",
+    "test": "node test/auth.mjs && node test/protocol.mjs && node test/ai-parity.mjs && node test/http-isolation.mjs && node test/http-ratelimit.mjs && node test/http-errors.mjs && node test/http-headers.mjs && node test/tools-output.mjs && node test/manifest-fresh.mjs",
     "test:isolation": "node test/http-isolation.mjs",
     "test:ratelimit": "node test/http-ratelimit.mjs",
     "test:errors": "node test/http-errors.mjs",

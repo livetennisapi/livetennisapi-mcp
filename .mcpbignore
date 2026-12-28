@@ -19,3 +19,5 @@ server.json
 Dockerfile
 .dockerignore
 skills/
+# The tool list for the site and the listings. The bundle does not read it.
+tools.manifest.json

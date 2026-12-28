@@ -3,7 +3,7 @@
  * Snapshot the tool definitions of a livetennisapi-ai release, so that
  * test/ai-parity.mjs can hold this server to them word for word.
  *
- * The two packages describe the same 25 tools to a model. When they drift, a
+ * The two packages describe the same tools to a model. When they drift, a
  * model that learned one of them misreads the other. This writes the
  * description, input schema and output schema of every tool in the AI package
  * to test/fixtures/livetennisapi-ai-<version>.tools.json, converted to JSON

@@ -216,6 +216,15 @@ tools=$(curl -fsS --max-time 10 -X POST "http://127.0.0.1:$PORT/mcp" \
     | node -e 'let b="";process.stdin.on("data",d=>b+=d).on("end",()=>{try{console.log(JSON.parse(b).result.tools.length)}catch{console.log("?")}})')
 echo "-> tools listable unauthenticated: $tools"
 
+# The site, the docs and the listings print the tool count from /tools.json
+# (since 1.7.3). It must state the version installed and the count tools/list
+# just gave, or every page that reads it would print a wrong number.
+manifest=$(curl -fsS --max-time 5 "http://127.0.0.1:$PORT/tools.json" 2>/dev/null \
+    | node -e 'let b="";process.stdin.on("data",d=>b+=d).on("end",()=>{try{const m=JSON.parse(b);console.log(`${m.version} ${m.count}`)}catch{console.log("? ?")}})')
+[[ "$manifest" == "$VERSION $tools" ]] \
+    || die "/tools.json states '$manifest' (version count), expected '$VERSION $tools'"
+echo "-> /tools.json: version $VERSION, $tools tools"
+
 # Releases before this layout were installed with `npm install -g`. The unit no
 # longer runs that copy.
 if npm ls -g --depth 0 "$PKG" >/dev/null 2>&1; then

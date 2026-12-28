@@ -5,7 +5,28 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-28
+
+### Added
+- `tools.manifest.json`: the server's own tool list as a file, with the
+  version, the count and each tool's name, title and lowest plan (`NONE`,
+  `FREE`, `BASIC`, `PRO` or `ULTRA`). It ships in the npm package, and the
+  hosted endpoint serves it at `https://mcp.livetennisapi.com/tools.json`.
+  The site, the docs and the listings read their tool count from it instead
+  of typing a number by hand.
+- `scripts/emit-tools-manifest.mjs` writes it from `tools/list` on the built
+  server (`npm run manifest`). `test/manifest-fresh.mjs` fails when the
+  committed file differs from a fresh emit or the package would not ship it.
+  It also fails when the README tool table disagrees with it, or when
+  `/tools.json` serves other bytes. It runs in `npm test`, CI and the publish
+  workflow.
+- `deploy/install-http.sh` refuses an install whose `/tools.json` does not
+  state the installed version and the count `tools/list` gave.
+
 ### Changed
+- The tests read the tool count from `tools.manifest.json` instead of a
+  number written into them. Two new cases in `test/mutate.py` check that a
+  tool added or moved to another plan without regenerating the file fails.
 - The publish workflow waits until npm lists the new version before it
   registers it with the MCP Registry. npm lists a publish a few minutes after
   it accepts it, and the registry refuses a version it cannot find there.

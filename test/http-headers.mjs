@@ -8,7 +8,8 @@
  * can frame or sniff is one mistake away from mattering. The headers are set
  * once, first in the middleware chain, and this test checks every kind of
  * response the server can give: the liveness body, a JSON-RPC result, an auth
- * refusal, a parse error, a preflight, a 405, a 404 and a 429.
+ * refusal, a parse error, a preflight, a 405, a 404 and a 429. The tool
+ * manifest at /tools.json (added 27 Dec 2026) is checked beside /health.
  *
  * Run: node test/http-headers.mjs        (no credentials, no network)
  */
@@ -76,6 +77,7 @@ async function main() {
   }
 
   check('GET /health', await fetch(`${BASE}/health`), 200);
+  check('GET /tools.json', await fetch(`${BASE}/tools.json`), 200);
   check('POST /mcp tools/list', await fetch(`${BASE}/mcp`, { method: 'POST', headers: RPC, body: list }), 200);
   check('POST /mcp bad JSON', await fetch(`${BASE}/mcp`, { method: 'POST', headers: RPC, body: '{not json' }), 400);
   check('OPTIONS /mcp', await fetch(`${BASE}/mcp`, { method: 'OPTIONS' }), 204);

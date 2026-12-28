@@ -89,6 +89,11 @@ Get a **free** key (no card) at [livetennisapi.com](https://livetennisapi.com/su
 | `get_match_analysis` | Model thesis, win probability, key factors | ULTRA |
 | `check_api_status` | Reachability + which plan your key is on | — |
 
+The same list is published as JSON, with each tool's name, title and lowest
+plan: `tools.manifest.json` in the package, and
+[`https://mcp.livetennisapi.com/tools.json`](https://mcp.livetennisapi.com/tools.json)
+on the hosted endpoint. It is generated from the server's own `tools/list`.
+
 The six BASIC history tools are also unlocked by any History plan, which works
 on top of a free key. The **results archive (1968–2022)** — ATP and WTA, main
 draws, qualifying and the ITF/futures tiers — ends exactly where the current
@@ -263,8 +268,9 @@ npm run build
 LIVETENNISAPI_KEY=twjp_… node dist/index.js   # speaks MCP over stdio
 node dist/http.js                             # speaks MCP over HTTP, port 8081
 
-npm test               # protocol + parity with livetennisapi-ai + transport isolation + rate limiting + tool output
+npm test               # protocol + parity with livetennisapi-ai + transport isolation + rate limiting + tool output + tool manifest
 npm run test:mutation  # proves those tests fail when the code breaks
+npm run manifest       # rewrites tools.manifest.json after a tool is added, renamed or moved to another plan
 ```
 
 `test:mutation` is worth understanding before changing `src/http.ts`. It
