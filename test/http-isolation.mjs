@@ -20,7 +20,14 @@
  */
 
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// The tool count comes from the committed manifest, which test/manifest-fresh.mjs
+// holds to the server. A 26th tool fails here until the manifest is regenerated.
+const MANIFEST = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'tools.manifest.json'), 'utf8'));
 
 const PORT = 8123;
 const UPSTREAM_PORT = 8124;
@@ -112,7 +119,7 @@ async function main() {
   // 2. Tools listable with NO credential — this is exactly what an indexer does,
   //    and the reason for hosting at all.
   const list = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
-  if (list.json?.result?.tools?.length !== 25) fail(`expected 25 tools unauthenticated, got ${list.json?.result?.tools?.length}`);
+  if (list.json?.result?.tools?.length !== MANIFEST.count) fail(`expected ${MANIFEST.count} tools unauthenticated, got ${list.json?.result?.tools?.length}`);
 
   // 3. THE ISOLATION CHECK, observed directly. An anonymous tool call must reach
   //    upstream with NO credential. If the operator key appears here, the server
@@ -149,7 +156,7 @@ async function main() {
   // 7. Stateless: no session id, so there is no session map to mix callers up.
   if (a.headers.get('mcp-session-id')) fail('server issued a session id; expected stateless mode');
 
-  console.log('OK - 25 tools unauthenticated · operator key never leaves · caller keys exact · no bleed · stateless');
+  console.log(`OK - ${MANIFEST.count} tools unauthenticated · operator key never leaves · caller keys exact · no bleed · stateless`);
 }
 
 main()

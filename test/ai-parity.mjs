@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The 25 tools this server shares with livetennisapi-ai must be defined the
+ * The tools this server shares with livetennisapi-ai must be defined the
  * same way in both packages: the same description, the same input schema and
  * the same output schema, field descriptions included.
  *

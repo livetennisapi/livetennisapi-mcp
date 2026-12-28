@@ -29,6 +29,7 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import express, { type Request, type Response } from 'express';
@@ -170,6 +171,38 @@ app.use((req, res, next) => {
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', server: 'livetennisapi-mcp', version: VERSION });
 });
+
+/**
+ * The shipped tools.manifest.json, or null when this install cannot vouch for it.
+ *
+ * Added 27 Dec 2026. The site and the listings printed a tool count typed by
+ * hand, and it read 24 and 12 while this server had 25. They now read this
+ * file. scripts/emit-tools-manifest.mjs writes it from tools/list, and CI fails
+ * when the committed copy differs from a fresh emit.
+ *
+ * A file from another version would state another server's tools, so it is
+ * not served. The route is then absent and answers the JSON-RPC 404.
+ */
+function loadToolsManifest(): string | null {
+  try {
+    const text = readFileSync(new URL('../tools.manifest.json', import.meta.url), 'utf8');
+    const manifest = JSON.parse(text) as { version?: unknown };
+    if (manifest.version === VERSION) return text;
+    console.error(`tools.manifest.json is for ${String(manifest.version)}, not ${VERSION}. /tools.json is off.`);
+  } catch (err) {
+    console.error(`tools.manifest.json is unreadable, /tools.json is off: ${(err as Error).message}`);
+  }
+  return null;
+}
+
+// The tool list as a file, read once at start. Public like tools/list itself.
+const TOOLS_MANIFEST = loadToolsManifest();
+if (TOOLS_MANIFEST !== null) {
+  app.get('/tools.json', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.type('application/json').send(TOOLS_MANIFEST);
+  });
+}
 
 // Directory ownership proof. Glama verifies that whoever controls this domain
 // is the maintainer by fetching this file and matching the email against their

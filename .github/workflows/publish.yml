@@ -44,6 +44,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: node test/protocol.mjs
+      # The tarball ships tools.manifest.json and the hosted server serves it at
+      # /tools.json. Publish only a file that matches this build's tools/list.
+      - run: node test/manifest-fresh.mjs
 
       - name: Assert the tag matches package.json
         if: github.event_name == 'release'

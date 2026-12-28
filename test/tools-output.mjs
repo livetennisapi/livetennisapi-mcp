@@ -8,7 +8,7 @@
  * any non-error result that omits `structuredContent`, and by validating the
  * content it does get. Three of this server's return paths are deliberately
  * non-error — a tier wall, a missing key, an empty result — so declaring output
- * schemas turned all three into potential 500s across all twelve tools at once.
+ * schemas turned all three into potential 500s across every tool at once.
  *
  * So this drives every tool twice: once with no key (the guard's early return)
  * and once against a stub upstream (the success path). A schema violation
@@ -18,7 +18,14 @@
  */
 
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// The tool count comes from the committed manifest, which test/manifest-fresh.mjs
+// holds to the server. A 26th tool fails here until the manifest is regenerated.
+const MANIFEST = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'tools.manifest.json'), 'utf8'));
 
 const PORT = 8127;
 const UPSTREAM_PORT = 8128;
@@ -348,7 +355,7 @@ async function main() {
 
   const list = await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
   const tools = list?.result?.tools ?? [];
-  if (tools.length !== 25) fail(`expected 25 tools, got ${tools.length}`);
+  if (tools.length !== MANIFEST.count) fail(`tools.manifest.json says ${MANIFEST.count} tools, the server lists ${tools.length}`);
 
   // 1. Metadata every tool must carry. These are what a directory scores, and
   //    a missing one is invisible until something else reports a low number.
@@ -507,7 +514,7 @@ async function main() {
        + `this test is not proving much. Unfed: ${noData.join(', ')}. Paths asked: ${[...new Set(asked)].join(' ')}`);
   }
 
-  console.log(`OK - 25 tools · outputSchema + annotations + param descriptions · `
+  console.log(`OK - ${tools.length} tools · outputSchema + annotations + param descriptions · `
     + `structuredContent valid on both the no-key and success paths`
     + (noData.length ? ` · stub could not feed: ${noData.join(', ')}` : ''));
 }

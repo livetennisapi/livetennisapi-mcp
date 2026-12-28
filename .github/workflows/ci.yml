@@ -62,7 +62,7 @@ jobs:
       - name: Speaks the MCP protocol
         run: node test/protocol.mjs
 
-      # The 25 tools shared with livetennisapi-ai are defined word for word the
+      # The tools shared with livetennisapi-ai are defined word for word the
       # same in both packages, schemas and field descriptions included, against
       # a vendored snapshot of the pinned AI release. A model that learned one
       # wording misreads the other when they drift.
@@ -101,6 +101,13 @@ jobs:
       # 500 every tool at once. This drives each tool on both paths.
       - name: Tools return valid structured content
         run: node test/tools-output.mjs
+
+      # The site, the docs and the listings print the tool count from
+      # tools.manifest.json, so a stale file spreads a wrong number everywhere
+      # at once. It drifted to 24 and 12 while typed by hand (27 Dec 2026).
+      # This reads the committed file only, never the live server.
+      - name: Committed tool manifest matches the server
+        run: node test/manifest-fresh.mjs
 
       # Product facts drift: quota grids change, URLs move, and copy quietly
       # keeps asserting the old world. This pins the current truth.

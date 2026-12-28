@@ -1,0 +1,131 @@
+{
+  "version": "1.7.3",
+  "count": 25,
+  "tools": [
+    {
+      "name": "get_live_matches",
+      "title": "Live matches",
+      "plan": "FREE"
+    },
+    {
+      "name": "get_upcoming_matches",
+      "title": "Upcoming matches",
+      "plan": "FREE"
+    },
+    {
+      "name": "get_match",
+      "title": "Match detail",
+      "plan": "FREE"
+    },
+    {
+      "name": "get_match_score",
+      "title": "Match score",
+      "plan": "FREE"
+    },
+    {
+      "name": "search_players",
+      "title": "Search players",
+      "plan": "FREE"
+    },
+    {
+      "name": "get_player",
+      "title": "Player profile",
+      "plan": "FREE"
+    },
+    {
+      "name": "get_fixtures",
+      "title": "Fixture schedule",
+      "plan": "FREE"
+    },
+    {
+      "name": "search_tournaments",
+      "title": "Tournament catalogue",
+      "plan": "FREE"
+    },
+    {
+      "name": "get_tournament",
+      "title": "Tournament detail",
+      "plan": "FREE"
+    },
+    {
+      "name": "get_recent_results",
+      "title": "Recent results",
+      "plan": "BASIC"
+    },
+    {
+      "name": "search_archive_matches",
+      "title": "Results archive (1968–2022)",
+      "plan": "BASIC"
+    },
+    {
+      "name": "get_archive_match",
+      "title": "Archive result detail",
+      "plan": "BASIC"
+    },
+    {
+      "name": "search_archive_players",
+      "title": "Archive player bios",
+      "plan": "BASIC"
+    },
+    {
+      "name": "get_archive_career",
+      "title": "Archive career aggregates",
+      "plan": "BASIC"
+    },
+    {
+      "name": "get_h2h",
+      "title": "Head-to-head",
+      "plan": "BASIC"
+    },
+    {
+      "name": "get_match_events",
+      "title": "Match timeline",
+      "plan": "PRO"
+    },
+    {
+      "name": "get_match_odds",
+      "title": "Match market prices",
+      "plan": "PRO"
+    },
+    {
+      "name": "get_rankings",
+      "title": "Rankings listing",
+      "plan": "PRO"
+    },
+    {
+      "name": "player_stats",
+      "title": "Player record and splits",
+      "plan": "PRO"
+    },
+    {
+      "name": "get_match_analysis",
+      "title": "Model analysis",
+      "plan": "ULTRA"
+    },
+    {
+      "name": "get_player_rankings",
+      "title": "Player rankings as of a date",
+      "plan": "ULTRA"
+    },
+    {
+      "name": "get_match_statistics",
+      "title": "Match statistics",
+      "plan": "ULTRA"
+    },
+    {
+      "name": "get_charting_player",
+      "title": "Charting: player career profile",
+      "plan": "ULTRA"
+    },
+    {
+      "name": "get_charting_match",
+      "title": "Charting: one match, every stat family",
+      "plan": "ULTRA"
+    },
+    {
+      "name": "check_api_status",
+      "title": "API status and plan",
+      "plan": "NONE"
+    }
+  ]
+}

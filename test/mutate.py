@@ -16,7 +16,7 @@ SOURCES = [pathlib.Path('src/http.ts'), pathlib.Path('src/server.ts'), pathlib.P
            pathlib.Path('src/http-errors.ts')]
 BACKUP_DIR = pathlib.Path('.mutation-pristine')   # scratch copies, git-ignored
 SUITES = ('test/auth.mjs', 'test/http-isolation.mjs', 'test/http-ratelimit.mjs', 'test/http-errors.mjs',
-          'test/tools-output.mjs')
+          'test/tools-output.mjs', 'test/manifest-fresh.mjs')
 
 # (label, file, find, replace, which test must catch it)
 MUTATIONS = [
@@ -144,6 +144,23 @@ MUTATIONS = [
      "    res.status(400).json(PARSE_ERROR);",
      "    res.status(500).json(INTERNAL_ERROR);",
      'test/http-errors.mjs'),
+
+    # The tool count printed on the site and the listings reads tools.manifest.json
+    # (27 Dec 2026). A tool added or regated without regenerating it must fail CI.
+    ("M20 a new tool registered without regenerating tools.manifest.json",
+     'src/server.ts',
+     "  // -- ULTRA --------------------------------------------------------------------\n",
+     "  server.registerTool('mutant_extra_tool', { title: 'Mutant', description: 'Works on the FREE plan (no card needed).', "
+     "annotations: READ_ONLY }, async () => ({ content: [{ type: 'text', text: 'mutant' }] }));\n"
+     "  // -- ULTRA --------------------------------------------------------------------\n",
+     'test/manifest-fresh.mjs'),
+
+    ("M21 a tool moved to another plan without regenerating tools.manifest.json",
+     'src/server.ts',
+     '"Timeline of events for a match: breaks, games won, sets won, momentum runs. Requires the PRO plan.",',
+     '"Timeline of events for a match: breaks, games won, sets won, momentum runs. Requires the ULTRA plan.",',
+     'test/manifest-fresh.mjs'),
+
 ]
 
 
