@@ -226,6 +226,15 @@ const upstream = createServer((req, res) => {
   };
   const path = url.split('?')[0];
   if (path.includes('/health')) return send({ status: 'ok', version: 'v1' });
+  // GET /usage states the plan. The test key is on PRO. Any other key gets a
+  // 404, as from an API without /usage, so check_api_status falls back to probing.
+  if (path === '/usage') {
+    if (req.headers.authorization === 'Bearer twjp_test_key') {
+      return send({ tier: 'pro', base_tier: 'pro', channel: 'key', limits: { per_minute: 300, per_day: 10000 } });
+    }
+    res.writeHead(404, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ error: 'not_found' }));
+  }
   // The rankings/statistics/charting matchers must sit ABOVE the generic
   // /players and /matches matchers — their paths contain those substrings.
   if (path.includes('/rankings')) {
@@ -262,6 +271,17 @@ const upstream = createServer((req, res) => {
   if (path === '/players/404/stats') {
     return refuse(404, { error: 'not_found', detail: 'This id is a corpus person id.', see: '/api/public/v1/history/archive/players?id=404' });
   }
+  // 403 upgrade_required as the API sends it since 30 Dec 2026. The SDK's own
+  // path table still says PRO for /stats and /events, so a hint built from it
+  // names the wrong plan. One body names ULTRA, the other names no plan.
+  if (path === '/players/403/stats') {
+    return refuse(403, {
+      error: 'upgrade_required', detail: 'player records are on the ULTRA tier', capability: 'player_records',
+      docs: 'https://docs.livetennisapi.com', upgrade_channel: 'direct', upgrade_url: 'https://livetennisapi.com/subscribe/upgrade',
+      upgrade_tier: 'ultra', upgrade_price_usd_month: '99.99',
+    });
+  }
+  if (path === '/matches/403/events') return refuse(403, { error: 'upgrade_required' });
   if (/\/players\/\d+\/stats$/.test(path)) return send(PLAYER_STATS);
   if (path.includes('/charting/players')) return send(CHARTING_PLAYER);
   if (path.includes('/charting/matches')) return send(CHARTING_MATCH);
@@ -508,6 +528,39 @@ async function main() {
   if (!badLevel.includes('bad_level') || !badLevel.includes('atp, wta, challenger, itf, juniors')) fail(`400 lost its allowed values: ${badLevel}`);
   const signpost = await refusal(404);
   if (!signpost.includes('corpus person id') || !signpost.includes('/history/archive/players?id=404')) fail(`404 lost its signpost: ${signpost}`);
+
+  // 403 upgrade_required: the hint names the plan the API's answer names,
+  // never the SDK's path table, which says PRO for both of these paths.
+  const upgrade = await refusal(403);
+  if (!upgrade.includes('requires the ULTRA plan') || /requires the PRO\b/.test(upgrade)) {
+    fail(`403 hint does not name the ULTRA plan the body names: ${upgrade}`);
+  }
+  const ev = await rpc(
+    { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_match_events', arguments: { match_id: 403 } } },
+    withKey,
+  );
+  const evSc = ev?.result?.structuredContent;
+  if (ev?.error || ev?.result?.isError || evSc?.ok !== false) fail(`get_match_events (403) should be ok:false: ${JSON.stringify(ev)}`);
+  if (!evSc.message.includes('requires a higher plan') || /requires the (PRO|ULTRA|a higher)\b/.test(evSc.message)) {
+    fail(`403 with no plan in the body must not name one: ${evSc.message}`);
+  }
+
+  // check_api_status takes the plan from GET /usage. PRO and BASIC read the
+  // same data since 30 Dec 2026, so probing cannot tell them apart.
+  const st = (await call('check_api_status', withKey))?.result?.structuredContent;
+  if (st?.tier !== 'PRO' || !st.message.includes('The configured key is on the PRO plan.')) {
+    fail(`check_api_status should report the PRO plan /usage states: ${JSON.stringify(st)}`);
+  }
+  if (!st.message.includes('A Pro subscription that was active when the change took effect keeps these while it runs.')) {
+    fail(`check_api_status on PRO lacks the kept-subscription line:\n${st.message}`);
+  }
+  if (/PRO\s+= \+ match events/.test(st.message)) fail(`check_api_status still lists match events under PRO:\n${st.message}`);
+  // A key /usage does not state falls back to the probe, which the stub lets through to ULTRA.
+  const probed = (await call('check_api_status', { authorization: 'Bearer twjp_no_usage' }))?.result?.structuredContent;
+  if (probed?.tier !== 'ULTRA' || !probed.message.includes('appears to be on the ULTRA plan')) {
+    fail(`check_api_status fallback probe should report ULTRA: ${JSON.stringify(probed)}`);
+  }
+  if (probed.message.includes('A Pro subscription')) fail('the kept-subscription line belongs to PRO only');
 
   if (noData.length > tools.length / 2) {
     fail(`the stub fed only ${tools.length - noData.length}/${tools.length} tools real data — `

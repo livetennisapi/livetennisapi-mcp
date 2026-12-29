@@ -123,16 +123,20 @@ key then never leaves the user's machine.
 | `search_archive_players` | Archive bios — hand, DOB, career-high rank | BASIC |
 | `get_archive_career` | Career W-L, titles and serve aggregates | BASIC |
 | `get_h2h` | Cross-era head-to-head — archive + current | BASIC |
-| `get_match_events` | Breaks, games, sets, momentum runs | PRO |
-| `get_match_odds` | Match-winner prices | PRO |
-| `get_rankings` | Full published ranking table per system | PRO |
-| `player_stats` | W/L splits, set-based record, recent matches (serve/return on ULTRA) | PRO |
+| `get_match_events` | Breaks, games, sets, momentum runs | ULTRA |
+| `get_match_odds` | Match-winner prices | ULTRA |
+| `get_rankings` | Full published ranking table per system | ULTRA |
+| `player_stats` | W/L splits, set-based record, recent matches, serve/return sums | ULTRA |
 | `get_player_rankings` | Point-in-time player ranking records | ULTRA |
 | `get_match_statistics` | In-play statistics — aces, hold/break %, break points | ULTRA |
 | `get_charting_player` | Career shot-level charting profile | ULTRA |
 | `get_charting_match` | One charted match, every stat family | ULTRA |
 | `get_match_analysis` | Model thesis, win probability | ULTRA |
 | `check_api_status` | Reachability + which plan the key is on | — |
+
+`get_match_events`, `get_match_odds`, `get_rankings` and `player_stats` moved
+from PRO to ULTRA on 30 December 2026. A Pro subscription that was active
+when the change took effect keeps these while it runs.
 
 ## Troubleshooting
 
@@ -144,5 +148,5 @@ key then never leaves the user's machine.
   block, or the key was pasted with whitespace. Keys start with `twjp_`.
 - **`npx` cannot find the package.** Ensure Node >= 20 and network access to
   the npm registry; the package name is exactly `livetennisapi-mcp`.
-- **Which plan is my key on?** Call `check_api_status` — it probes upward and
-  reports the actual plan.
+- **Which plan is my key on?** Call `check_api_status`. It asks the API and
+  reports the plan the key is on.

@@ -9,7 +9,7 @@
 Give Claude, Cursor, Zed or any MCP client live tennis scores, players and
 fixtures — for ATP, WTA, Challenger, ITF and juniors. Odds, rankings, match
 statistics, charting and model win-probability tools are included, and require
-the PRO and ULTRA plans.
+the ULTRA plan.
 
 [![CI](https://github.com/livetennisapi/livetennisapi-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/livetennisapi/livetennisapi-mcp/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/livetennisapi-mcp.svg)](https://www.npmjs.com/package/livetennisapi-mcp)
@@ -78,16 +78,20 @@ Get a **free** key (no card) at [livetennisapi.com](https://livetennisapi.com/su
 | `search_archive_players` | Archive bios — hand, DOB, career-high rank | BASIC |
 | `get_archive_career` | Career W-L, titles and serve aggregates over the archive | BASIC |
 | `get_h2h` | Cross-era head-to-head — archive + current, one record | BASIC |
-| `get_match_events` | Breaks, games, sets, momentum runs | PRO |
-| `get_match_odds` | Match-winner prices — bid / ask / mid | PRO |
-| `get_rankings` | Full published ranking table per system (ATP, WTA, ITF circuits), any week | PRO |
-| `player_stats` | One player's W/L by surface, level and season, set-based record, recent matches; serve/return sums on ULTRA | PRO |
+| `get_match_events` | Breaks, games, sets, momentum runs | ULTRA |
+| `get_match_odds` | Match-winner prices — bid / ask / mid | ULTRA |
+| `get_rankings` | Full published ranking table per system (ATP, WTA, ITF circuits), any week | ULTRA |
+| `player_stats` | One player's W/L by surface, level and season, set-based record, recent matches and serve/return sums | ULTRA |
 | `get_player_rankings` | Point-in-time ranking records for specific players, as of any date | ULTRA |
 | `get_match_statistics` | In-play statistics — aces, serve split, hold/break %, break points | ULTRA |
 | `get_charting_player` | Career profile from shot-level charting data | ULTRA |
 | `get_charting_match` | One charted match, every stat family, per-set split | ULTRA |
 | `get_match_analysis` | Model thesis, win probability, key factors | ULTRA |
 | `check_api_status` | Reachability + which plan your key is on | — |
+
+`get_match_events`, `get_match_odds`, `get_rankings` and `player_stats` moved
+from PRO to ULTRA on 30 December 2026. A Pro subscription that was active
+when the change took effect keeps these while it runs.
 
 The same list is published as JSON, with each tool's name, title and lowest
 plan: `tools.manifest.json` in the package, and
@@ -103,19 +107,22 @@ both in one call.
 
 ## Tier awareness
 
-The API gates endpoints by plan and returns a bare `403 {"error":"upgrade_required"}`.
-Handed that, a model will usually invent a reason or retry pointlessly.
+The API gates endpoints by plan. A call above your plan gets
+`403 {"error":"upgrade_required"}`, and `upgrade_tier` in the body names the
+plan that has the data. Handed a bare 403, a model will usually invent a reason
+or retry pointlessly.
 
-So every tool that can hit a tier wall returns a plain-English explanation —
-**as a normal result, not an error** — naming the tier required and where to
-upgrade. The assistant can then tell you something true and actionable:
+So every tool that can hit a tier wall returns a plain-English explanation,
+**as a normal result, not an error**. It names the plan from the API's answer
+and says where to upgrade. The assistant can then tell you something true and
+actionable:
 
 > This data requires the ULTRA plan, and the configured API key is on a lower
-> tier. Nothing is wrong with the key — the endpoint is simply not included in
-> the current plan. Upgrade in place at https://livetennisapi.com/subscribe/upgrade
+> plan. Nothing is wrong with the key. The current plan does not include this
+> endpoint. Upgrade at https://livetennisapi.com/#pricing
 
-`check_api_status` probes upward to report which plan your key is actually on,
-so you can diagnose that without guessing.
+`check_api_status` asks the API which plan your key is on, so you can diagnose
+that without guessing.
 
 ## Plans
 
@@ -124,11 +131,14 @@ so you can diagnose that without guessing.
 | Matches, scores, players, fixtures, tournaments | ✅ | ✅ | ✅ | ✅ |
 | Completed-match listings (results)¹ | — | ✅ | ✅ | ✅ |
 | Results archive (1968–2022) + head-to-head¹ | — | ✅ | ✅ | ✅ |
-| Match events, odds + rankings listing | — | — | ✅ | ✅ |
+| Match events, odds, rankings listing + player records² | — | — | — | ✅ |
 | Model analysis, as-of rankings, match statistics + charting | — | — | — | ✅ |
 | | $0 — no card | $9.99/mo | $29.99/mo | $99.99/mo |
 
 ¹ Also unlocked by any History plan, which works on top of a free key.
+
+² On PRO until 30 December 2026. A Pro subscription that was active when
+the change took effect keeps these while it runs.
 
 ### Request quotas
 
@@ -138,7 +148,7 @@ so you can diagnose that without guessing.
 | Requests per day | 100 | 1,000 | 10,000 | 500,000 |
 
 FREE is 100 requests/day, so poll no faster than every 15 minutes on a free
-key; for an always-on dashboard, BASIC is the plan to recommend. Every response
+key. Every response
 carries `X-RateLimit-Limit` / `-Remaining` / `-Reset` headers, and the tools
 relay the three distinct 429 shapes honestly — per-minute (retry shortly),
 daily cap (the error names the exact reset instant), and the abuse block

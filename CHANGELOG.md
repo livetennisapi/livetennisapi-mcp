@@ -5,6 +5,37 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-30
+
+### Changed
+- `get_match_events`, `get_match_odds`, `get_rankings` and `player_stats` need
+  the ULTRA plan. On 30 December 2026 the Live Tennis API moved match events,
+  market prices, the rankings listing and player records from PRO to ULTRA.
+  A Pro subscription that was active when the change took effect keeps these
+  while it runs. The tool descriptions, both README tables, `llms-install.md`, the
+  package description and `tools.manifest.json` now say ULTRA, and so does the
+  market on `get_match`. The tool count stays 25.
+- A refusal and `check_api_status` describe PRO as the BASIC data with 10,000
+  calls a day and 300 a minute.
+- The README no longer names a plan for an always-on dashboard.
+
+### Fixed
+- A refused call names the plan the API's answer names, from `upgrade_tier` in
+  the 403 body. It used to take the plan from the SDK's own path table, which
+  still says PRO for the moved endpoints. An answer that names no plan now
+  reads "a higher plan". It used to read "the a higher plan".
+- `check_api_status` reads the key's plan from `GET /usage`. PRO and BASIC now
+  read the same data, so probing would report a PRO key as BASIC. Probing
+  stays as the fallback for an API that does not answer `/usage`.
+- `.claude-plugin/plugin.json` and `.mcp.json` carry the release version
+  again. 1.7.3 left them at 1.7.2.
+
+### Tests
+- `test/tools-output.mjs` checks both fixes against a stub API. Two new cases
+  in `test/mutate.py` check that it fails when either one breaks.
+- `test/ai-parity.mjs` rewords the four PRO phrases of the livetennisapi-ai
+  1.3.1 snapshot until that package carries the ULTRA wording.
+
 ## [1.7.3] - 2026-12-28
 
 ### Added
