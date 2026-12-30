@@ -1,5 +1,5 @@
 {
-  "version": "1.7.3",
+  "version": "1.7.4",
   "count": 25,
   "tools": [
     {
@@ -80,22 +80,22 @@
     {
       "name": "get_match_events",
       "title": "Match timeline",
-      "plan": "PRO"
+      "plan": "ULTRA"
     },
     {
       "name": "get_match_odds",
       "title": "Match market prices",
-      "plan": "PRO"
+      "plan": "ULTRA"
     },
     {
       "name": "get_rankings",
       "title": "Rankings listing",
-      "plan": "PRO"
+      "plan": "ULTRA"
     },
     {
       "name": "player_stats",
       "title": "Player record and splits",
-      "plan": "PRO"
+      "plan": "ULTRA"
     },
     {
       "name": "get_match_analysis",

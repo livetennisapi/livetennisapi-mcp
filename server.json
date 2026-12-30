@@ -6,13 +6,13 @@
     "url": "https://github.com/livetennisapi/livetennisapi-mcp",
     "source": "github"
   },
-  "version": "1.7.3",
+  "version": "1.7.4",
   "websiteUrl": "https://livetennisapi.com",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "livetennisapi-mcp",
-      "version": "1.7.3",
+      "version": "1.7.4",
       "transport": {
         "type": "stdio"
       },

@@ -47,7 +47,43 @@ import {
 } from 'livetennisapi';
 import { z } from 'zod';
 
-export const VERSION = '1.7.3';
+export const VERSION = '1.7.4';
+
+/** The plan names the API uses, upper-cased the way this server prints them. */
+const PLAN_NAMES = new Set(['FREE', 'BASIC', 'PRO', 'ULTRA']);
+
+/**
+ * What each plan reads, for a refused call and for check_api_status.
+ *
+ * On 30 Dec 2026 match events, market prices, the rankings listing and player
+ * records moved from PRO to ULTRA. PRO now reads the BASIC data with a larger
+ * quota. A Pro subscription active at the change keeps them (KEPT_PRO).
+ */
+const PLAN_LADDER =
+  'FREE  = live and upcoming matches, scores, players, fixtures, tournaments\n' +
+  'BASIC = + historical results, the results archive (1968 to 2022), head-to-head\n' +
+  'PRO   = the BASIC data, with 10,000 calls a day and 300 a minute\n' +
+  'ULTRA = + match events, market prices, the rankings listing, player records, model analysis, ' +
+  'win probability, as-of rankings, in-play statistics, shot-level charting, the live feed';
+
+const KEPT_PRO =
+  'Match events, market prices, the rankings listing and player records moved from PRO to ULTRA ' +
+  'on 30 December 2026. A Pro subscription that was active when the change took effect keeps these while it runs.';
+
+/**
+ * The plan a refused call needs, as the API's own answer names it, or null.
+ *
+ * The 403 body carries `upgrade_tier` ("ultra"). The SDK's `requiredTier`
+ * comes from a path table compiled into the SDK, and livetennisapi 1.10.4
+ * still maps /events, /markets, /rankings and /stats to PRO after the API
+ * moved them to ULTRA (30 Dec 2026). So only the body is trusted. An answer
+ * that names no plan gets "a higher plan", never a guess from the path.
+ */
+function requiredPlan(err: UpgradeRequired): string | null {
+  const named = (err.body as { upgrade_tier?: unknown } | undefined)?.upgrade_tier;
+  const plan = typeof named === 'string' ? named.trim().toUpperCase() : '';
+  return PLAN_NAMES.has(plan) ? plan : null;
+}
 
 type ToolResult = {
   content: { type: 'text'; text: string }[];
@@ -494,15 +530,13 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
       };
     } catch (err) {
       if (err instanceof UpgradeRequired) {
+        const plan = requiredPlan(err);
         return fail(
-          `This data requires the ${err.requiredTier ?? 'a higher'} plan, and the configured ` +
-            `API key is on a lower tier. Nothing is wrong with the key — the endpoint is ` +
-            `simply not included in the current plan. Upgrade at https://livetennisapi.com/#pricing\n\n` +
-            `Tiers: FREE = live & upcoming matches, scores, players, fixtures, tournaments · ` +
-            `BASIC = + historical results, the results archive (1968–2022) and head-to-head · ` +
-            `PRO = + match events, market prices, the rankings listing and player records · ` +
-            `ULTRA = + model analysis, win probability, per-player as-of rankings, in-play statistics, ` +
-            `shot-level charting and the live WebSocket feed.`,
+          (plan
+            ? `This data requires the ${plan} plan, and the configured API key is on a lower plan. `
+            : 'This data requires a higher plan than the one the configured API key is on. ') +
+            'Nothing is wrong with the key. The current plan does not include this endpoint. ' +
+            `Upgrade at https://livetennisapi.com/#pricing\n\n${PLAN_LADDER}`,
         );
       }
       if (err instanceof Unauthorized) {
@@ -733,7 +767,7 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
       title: 'Match detail',
       description:
         'Full detail for one match by id: players, score, surface, round and status. ' +
-        'Includes market prices on PRO and model analysis on ULTRA.' +
+        'Includes market prices and model analysis on ULTRA.' +
         ' Works on the FREE plan (no card needed).',
       inputSchema: { match_id: matchIdField },
       outputSchema: {
@@ -746,7 +780,7 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
             prices: z.array(PriceOut).describe('Current prices per player.'),
           })
           .optional()
-          .describe('Match-winner market. Requires the PRO plan, absent otherwise.'),
+          .describe('Match-winner market. Requires the ULTRA plan, absent otherwise.'),
         analysis: z
           .object({
             win_probability_p1: z.number().nullable().describe('Model probability player 1 wins, 0-1.'),
@@ -1419,14 +1453,14 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
       }),
   );
 
-  // -- PRO ----------------------------------------------------------------------
+  // -- ULTRA since 2026-12-30, PRO before (see KEPT_PRO) ----------------------------
 
   server.registerTool(
     'get_match_events',
     {
       title: 'Match timeline',
       description:
-        "Timeline of events for a match: breaks, games won, sets won, momentum runs. Requires the PRO plan.",
+        "Timeline of events for a match: breaks, games won, sets won, momentum runs. Requires the ULTRA plan.",
       inputSchema: { match_id: matchIdField, limit: limitField(200, 30, 'events') },
       outputSchema: {
         ok: okField,
@@ -1464,7 +1498,7 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
     {
       title: 'Match market prices',
       description:
-        "Match-winner market prices for a match: implied probability per player, with bid, ask and mid. Requires the PRO plan. Match rows carry has_market, so check it first. A match with no market mapped has no prices to return.",
+        "Match-winner market prices for a match: implied probability per player, with bid, ask and mid. Requires the ULTRA plan. Match rows carry has_market, so check it first. A match with no market mapped has no prices to return.",
       inputSchema: { match_id: matchIdField, limit: limitField(200, 10, 'price points') },
       outputSchema: {
         ok: okField,
@@ -1523,7 +1557,7 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
     {
       title: 'Rankings listing',
       description:
-        "The FULL published ranking table in rank order for one system, from the newest week at or before as_of. Rows carry player_name as published and a null player_id for players outside our roster, so the table has no silent holes. ATP/WTA history runs deep. The ITF circuits begin 2026-07-29. For point-in-time records of SPECIFIC players use get_player_rankings. Requires the PRO plan.",
+        "The FULL published ranking table in rank order for one system, from the newest week at or before as_of. Rows carry player_name as published and a null player_id for players outside our roster, so the table has no silent holes. ATP/WTA history runs deep. The ITF circuits begin 2026-07-29. For point-in-time records of SPECIFIC players use get_player_rankings. Requires the ULTRA plan.",
       inputSchema: {
         system: z
           .enum(['atp', 'wta', 'itf_jt', 'itf_mt', 'itf_wt'])
@@ -1559,8 +1593,8 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
   );
 
   // GET /players/{playerId}/stats (2026-10-22), through the SDK's getPlayerStats
-  // (livetennisapi 1.10.0), so it keeps the retries and the typed errors (a 403
-  // names PRO) every other tool gets.
+  // (livetennisapi 1.10.0), so it keeps the retries and the typed errors every
+  // other tool gets. A 403 names its plan in the body (requiredPlan).
   type PlayerStatsBody = {
     player?: { id?: number; name?: string };
     window?: { from?: string; to?: string };
@@ -1609,7 +1643,7 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
     {
       title: 'Player record and splits',
       description:
-        "One player's record over completed singles matches from 2023 onward, by default the last 365 days. It gives W/L overall, over the last 12 months and by surface, venue, level and season. It also gives tiebreaks, deciding sets, the record after winning or losing the first set, comebacks, withdrawals and the last N matches. Every count carries its sample size, and a percentage on an empty sample is null, never 0. On ULTRA it adds serve_return: measured serve and return statistics summed over the window. Singles only, so a doubles-team id is refused. For 1968 to 2022 use get_archive_career. Requires the PRO plan (serve_return requires ULTRA).",
+        "One player's record over completed singles matches from 2023 onward, by default the last 365 days. It gives W/L overall, over the last 12 months and by surface, venue, level and season. It also gives tiebreaks, deciding sets, the record after winning or losing the first set, comebacks, withdrawals and the last N matches. Every count carries its sample size, and a percentage on an empty sample is null, never 0. On ULTRA it adds serve_return: measured serve and return statistics summed over the window. Singles only, so a doubles-team id is refused. For 1968 to 2022 use get_archive_career. Requires the ULTRA plan.",
       inputSchema: {
         player_id: z.number().int().describe('Player id, as returned by search_players.'),
         from: z.string().optional().describe('Window start: YYYY-MM-DD (start of that day) or a UTC ISO-8601 instant. Default to minus 365 days.'),
@@ -2078,6 +2112,82 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
 
   // -- meta ---------------------------------------------------------------------
 
+  /**
+   * The plan GET /usage states for this key: FREE, BASIC, PRO or ULTRA, or
+   * 'unauthorized' for a rejected key, or null when the answer names no plan
+   * (an older API, a stub, a network fault). The SDK has no method for
+   * /usage, so this asks it directly, with this server's own key and base URL.
+   */
+  async function usagePlan(): Promise<string | null> {
+    try {
+      const res = await fetch(`${client.baseUrl}/usage`, {
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${client.apiKey}`,
+          'User-Agent': `livetennisapi-mcp/${VERSION}`,
+        },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.status === 401) return 'unauthorized';
+      if (!res.ok) return null;
+      const tier = ((await res.json()) as { tier?: unknown } | null)?.tier;
+      const plan = typeof tier === 'string' ? tier.trim().toUpperCase() : '';
+      return PLAN_NAMES.has(plan) ? plan : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The plan from what the key can read, for an API that does not answer
+   * /usage. Since 30 Dec 2026 it reads a new PRO key as BASIC, because the
+   * two read the same data. A Pro subscription kept from the change still reads
+   * match events, so it shows as PRO.
+   */
+  async function probePlan(): Promise<string> {
+    let tier = 'BASIC';
+    try {
+      await client.listMatches({ status: 'completed', limit: 1 });
+    } catch (err) {
+      if (err instanceof Unauthorized) return 'unauthorized';
+      throw err;
+    }
+    // FREE stops short of history, so an UpgradeRequired HERE identifies it,
+    // and it MUST be caught. Uncaught it escaped to the outer handler, which
+    // reported a perfectly valid free key as "Could not reach the API".
+    let historyPage: Awaited<ReturnType<typeof client.listCompletedMatches>> | null = null;
+    try {
+      historyPage = await client.listCompletedMatches({ limit: 1 });
+    } catch (err) {
+      if (err instanceof UpgradeRequired) tier = 'FREE';
+      else throw err;
+    }
+    const id = historyPage?.data[0]?.id;
+    // A FREE key cannot hold PRO/ULTRA, so skip the climb entirely.
+    if (tier !== 'FREE' && id != null) {
+      // Climb the ladder. Only UpgradeRequired proves a tier is NOT held --
+      // NotFound means the call was allowed but that match has no data, so
+      // it is evidence of entitlement, not of a missing plan.
+      try {
+        await client.listMatchEvents(id, { limit: 1 });
+        tier = 'PRO';
+      } catch (err) {
+        if (err instanceof NotFound) tier = 'PRO';
+        else if (!(err instanceof UpgradeRequired)) throw err;
+      }
+      if (tier === 'PRO') {
+        try {
+          await client.getMatchAnalysis(id);
+          tier = 'ULTRA';
+        } catch (err) {
+          if (err instanceof NotFound) tier = 'ULTRA';
+          else if (!(err instanceof UpgradeRequired)) throw err;
+        }
+      }
+    }
+    return tier;
+  }
+
   server.registerTool(
     'check_api_status',
     {
@@ -2117,61 +2227,27 @@ export function createServer(apiKey: string, baseUrl?: string): McpServer {
             { reachable: true, api_version: n(health.version), tier: null, has_key: false },
           );
         }
-        // Probe upward to discover the tier without asking the user.
-        let tier = 'BASIC';
-        try {
-          await client.listMatches({ status: 'completed', limit: 1 });
-        } catch (err) {
-          if (err instanceof Unauthorized) {
-            return structured('API is reachable, but the configured key was rejected (unauthorized).', {
-              reachable: true,
-              api_version: n(health.version),
-              tier: null,
-              has_key: true,
-            });
-          }
-          throw err;
-        }
-        // FREE stops short of history, so an UpgradeRequired HERE identifies it —
-        // and MUST be caught. Uncaught it escaped to the outer handler, which
-        // reported a perfectly valid free key as "Could not reach the API".
-        let historyPage: Awaited<ReturnType<typeof client.listCompletedMatches>> | null = null;
-        try {
-          historyPage = await client.listCompletedMatches({ limit: 1 });
-        } catch (err) {
-          if (err instanceof UpgradeRequired) tier = 'FREE';
-          else throw err;
-        }
-        const id = historyPage?.data[0]?.id;
-        // A FREE key cannot hold PRO/ULTRA, so skip the climb entirely.
-        if (tier !== 'FREE' && id != null) {
-          // Climb the ladder. Only UpgradeRequired proves a tier is NOT held --
-          // NotFound means the call was allowed but that match has no data, so
-          // it is evidence of entitlement, not of a missing plan.
-          try {
-            await client.listMatchEvents(id, { limit: 1 });
-            tier = 'PRO';
-          } catch (err) {
-            if (err instanceof NotFound) tier = 'PRO';
-            else if (!(err instanceof UpgradeRequired)) throw err;
-          }
-          if (tier === 'PRO') {
-            try {
-              await client.getMatchAnalysis(id);
-              tier = 'ULTRA';
-            } catch (err) {
-              if (err instanceof NotFound) tier = 'ULTRA';
-              else if (!(err instanceof UpgradeRequired)) throw err;
-            }
-          }
-        }
+        const rejected = () =>
+          structured('API is reachable, but the configured key was rejected (unauthorized).', {
+            reachable: true,
+            api_version: n(health.version),
+            tier: null,
+            has_key: true,
+          });
+        // Ask the API which plan the key is on. GET /usage states it on every
+        // plan and spends no daily quota. Since 30 Dec 2026 PRO reads the BASIC
+        // data with a larger quota, so no data endpoint can tell the two apart.
+        const stated = await usagePlan();
+        if (stated === 'unauthorized') return rejected();
+        const tier = stated ?? (await probePlan());
+        if (tier === 'unauthorized') return rejected();
         return structured(
           `API is reachable (status: ${health.status}, version: ${health.version}).\n` +
-            `The configured key appears to be on the ${tier} plan.\n\n` +
-            'FREE  = live & upcoming matches, scores, players, fixtures, tournaments\n' +
-            'BASIC = + historical results, the results archive (1968–2022), head-to-head\n' +
-            'PRO   = + match events, market prices, rankings listing\n' +
-            'ULTRA = + model analysis, win probability, as-of rankings, match statistics, charting, live feed',
+            (stated
+              ? `The configured key is on the ${tier} plan.\n\n`
+              : `The configured key appears to be on the ${tier} plan.\n\n`) +
+            PLAN_LADDER +
+            (tier === 'PRO' ? `\n\n${KEPT_PRO}` : ''),
           { reachable: true, api_version: n(health.version), tier, has_key: true },
         );
       } catch (err) {

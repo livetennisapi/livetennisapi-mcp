@@ -157,9 +157,26 @@ MUTATIONS = [
 
     ("M21 a tool moved to another plan without regenerating tools.manifest.json",
      'src/server.ts',
-     '"Timeline of events for a match: breaks, games won, sets won, momentum runs. Requires the PRO plan.",',
      '"Timeline of events for a match: breaks, games won, sets won, momentum runs. Requires the ULTRA plan.",',
+     '"Timeline of events for a match: breaks, games won, sets won, momentum runs. Requires the PRO plan.",',
      'test/manifest-fresh.mjs'),
+
+    # 30 Dec 2026: five Pro features moved to Ultra, and the SDK's path table
+    # still names PRO for them. A refusal must name the plan the API's body names.
+    ("M22 upgrade hint takes the plan from the SDK's path table, not the API's answer",
+     'src/server.ts',
+     "function requiredPlan(err: UpgradeRequired): string | null {\n",
+     "function requiredPlan(err: UpgradeRequired): string | null {\n"
+     "  if (err.requiredTier) return String(err.requiredTier);\n",
+     'test/tools-output.mjs'),
+
+    # PRO and BASIC read the same data since then, so only GET /usage can say
+    # which of the two a key is on.
+    ("M23 check_api_status never reads the plan GET /usage states",
+     'src/server.ts',
+     "      if (res.status === 401) return 'unauthorized';\n      if (!res.ok) return null;\n",
+     "      if (res.status === 401) return 'unauthorized';\n      return null;\n",
+     'test/tools-output.mjs'),
 
 ]
 

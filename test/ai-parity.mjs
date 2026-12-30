@@ -62,6 +62,12 @@ const REWORDED = [
   ["The circuit's own signed weekly movement (ITF systems only).", "Signed weekly rank movement (ITF systems only)."],
   ['our own completed singles matches (2023 onward)', 'completed singles matches from 2023 onward'],
   ['e.g. "6-4 3-6 6-2".', 'e.g. "6-4 3-6 6-2". A game count the API does not hold shows as ?.'],
+  // 30 Dec 2026: match events, market prices, the rankings listing and player
+  // records moved from PRO to ULTRA. livetennisapi-ai 1.3.1 still says PRO.
+  ['Includes market prices on PRO and model analysis on ULTRA.', 'Includes market prices and model analysis on ULTRA.'],
+  ['Match-winner market. Requires the PRO plan, absent otherwise.', 'Match-winner market. Requires the ULTRA plan, absent otherwise.'],
+  ['Requires the PRO plan (serve_return requires ULTRA).', 'Requires the ULTRA plan.'],
+  ['Requires the PRO plan.', 'Requires the ULTRA plan.'],
 ];
 const reworded = new Map(REWORDED.map(([from]) => [from, 0]));
 const VALUE_KEYS = new Set(['default', 'const', 'enum', 'examples']);
